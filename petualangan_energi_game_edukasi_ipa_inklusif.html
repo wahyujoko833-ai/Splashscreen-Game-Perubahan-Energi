@@ -1,0 +1,1536 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Petualangan Energi – Ayo Bergerak, Belajar, dan Menari!</title>
+    <!-- Tailwind CSS untuk tata letak responsif -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font ramah anak & mudah dibaca -->
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Tone.js untuk efek suara lembut yang ramah sensorik -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- MediaPipe Pose untuk deteksi gerakan tubuh secara lokal di browser -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose/pose.js" crossorigin="anonymous"></script>
+
+    <style>
+        /* Pengaturan Dasar & Palet Warna Pastel Ramah Sensorik */
+        :root {
+            --soft-mint: #BFE8D5;
+            --sky-blue: #B9DDF5;
+            --pastel-yellow: #FFE69A;
+            --soft-peach: #FFCDB8;
+            --lavender: #DCCFF5;
+            --cream: #FFF7E8;
+            --text-dark: #2D3748;
+            --text-soft: #4A5568;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            font-family: 'Nunito', sans-serif;
+            background-color: #1E293B;
+            color: var(--text-dark);
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden !important;
+        }
+
+        /* Kontainer Utama Rasio 16:9 Presisi Tanpa Scroll */
+        #game-viewport {
+            aspect-ratio: 16 / 9;
+            width: min(100vw, calc(100dvh * 16 / 9));
+            height: min(100dvh, calc(100vw * 9 / 16));
+            max-width: 100vw;
+            max-height: 100dvh;
+            background-color: var(--cream);
+            position: relative;
+            overflow: hidden !important;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.25);
+            border-radius: 16px;
+            display: flex;
+            flex-direction: column;
+            transition: background-color 0.8s ease;
+        }
+
+        /* Tema Latar Belakang Per Dunia */
+        .theme-taman { background: linear-gradient(180deg, #D4F1F9 0%, #E8F8F0 70%, #BFE8D5 100%); }
+        .theme-rumah { background: linear-gradient(180deg, #FFF7E8 0%, #FFE69A 100%); }
+        .theme-lab { background: linear-gradient(180deg, #EBF4FF 0%, #DCCFF5 100%); }
+        .theme-bermain { background: linear-gradient(180deg, #FFF0E6 0%, #FFCDB8 100%); }
+
+        /* Tombol Besar Ramah Sentuh & Motorik */
+        .btn-pastel {
+            border-radius: 24px;
+            font-weight: 800;
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease, background-color 0.2s ease;
+            box-shadow: 0 6px 0 rgba(0,0,0,0.08);
+            border: 3px solid rgba(255,255,255,0.8);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .btn-pastel:hover:not(:disabled) {
+            transform: translateY(-3px);
+            box-shadow: 0 9px 0 rgba(0,0,0,0.08);
+        }
+
+        .btn-pastel:active:not(:disabled) {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 rgba(0,0,0,0.08);
+        }
+
+        .btn-pastel:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        /* Animasi Karakter Utama (Halus & Tidak Mengejutkan) */
+        @keyframes breathe {
+            0%, 100% { transform: translateY(0px) scale(1); }
+            50% { transform: translateY(-6px) scale(1.015); }
+        }
+
+        @keyframes danceBody {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            25% { transform: translateY(-14px) rotate(-6deg); }
+            50% { transform: translateY(0) rotate(0deg); }
+            75% { transform: translateY(-14px) rotate(6deg); }
+        }
+
+        @keyframes danceArmLeft {
+            0%, 100% { transform: rotate(20deg); }
+            25% { transform: rotate(-120deg); }
+            50% { transform: rotate(-30deg); }
+            75% { transform: rotate(-130deg); }
+        }
+
+        @keyframes danceArmRight {
+            0%, 100% { transform: rotate(-20deg); }
+            25% { transform: rotate(130deg); }
+            50% { transform: rotate(30deg); }
+            75% { transform: rotate(120deg); }
+        }
+
+        @keyframes waveArmRight {
+            0%, 100% { transform: rotate(-110deg); }
+            50% { transform: rotate(-150deg); }
+        }
+
+        @keyframes raiseBothLeft {
+            0%, 100% { transform: rotate(-145deg); }
+            50% { transform: rotate(-155deg); }
+        }
+
+        @keyframes raiseBothRight {
+            0%, 100% { transform: rotate(145deg); }
+            50% { transform: rotate(155deg); }
+        }
+
+        @keyframes spreadLeft {
+            0%, 100% { transform: rotate(-85deg); }
+            50% { transform: rotate(-95deg); }
+        }
+
+        @keyframes spreadRight {
+            0%, 100% { transform: rotate(85deg); }
+            50% { transform: rotate(95deg); }
+        }
+
+        @keyframes gentlePoutHead {
+            0%, 100% { transform: rotate(0deg) translateY(0); }
+            30% { transform: rotate(-5deg) translateY(4px); }
+            70% { transform: rotate(5deg) translateY(4px); }
+        }
+
+        .char-idle { animation: breathe 3s ease-in-out infinite; }
+        .char-dance { animation: danceBody 1.2s ease-in-out infinite; }
+        .char-pout { animation: gentlePoutHead 2.2s ease-in-out infinite; }
+
+        .arm-left { transform-origin: 72px 135px; transition: transform 0.4s ease; }
+        .arm-right { transform-origin: 128px 135px; transition: transform 0.4s ease; }
+
+        .char-dance .arm-left { animation: danceArmLeft 1.2s ease-in-out infinite; }
+        .char-dance .arm-right { animation: danceArmRight 1.2s ease-in-out infinite; }
+
+        .char-wave .arm-right { animation: waveArmRight 0.8s ease-in-out infinite; }
+        .char-raise .arm-left { animation: raiseBothLeft 1.2s ease-in-out infinite; }
+        .char-raise .arm-right { animation: raiseBothRight 1.2s ease-in-out infinite; }
+        .char-spread .arm-left { animation: spreadLeft 1.2s ease-in-out infinite; }
+        .char-spread .arm-right { animation: spreadRight 1.2s ease-in-out infinite; }
+
+        /* Partikel Bintang & Konfeti Lembut */
+        @keyframes floatStar {
+            0% { transform: translateY(20px) scale(0.5); opacity: 0; }
+            30% { opacity: 1; }
+            100% { transform: translateY(-90px) scale(1.2) rotate(20deg); opacity: 0; }
+        }
+
+        .star-particle {
+            position: absolute;
+            pointer-events: none;
+            animation: floatStar 2.5s ease-out forwards;
+        }
+
+        /* Video Kamera Mirror */
+        #webcam-video {
+            transform: scaleX(-1);
+            object-fit: cover;
+        }
+        #pose-canvas {
+            transform: scaleX(-1);
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-viewport" class="theme-taman">
+
+    <!-- ==================== HEADER BAR ==================== -->
+    <header id="top-bar" class="w-full px-4 py-2 flex items-center justify-between bg-white/75 backdrop-blur-md border-b-2 border-white z-20 shrink-0 hidden">
+        <div class="flex items-center gap-2">
+            <div id="level-badge" class="px-3 py-1.5 rounded-xl bg-[#FFE69A] font-extrabold text-sm md:text-base text-slate-800 shadow-sm flex items-center gap-1.5">
+                <span>🌳</span> <span id="level-title-header">Level 1: Taman Energi</span>
+            </div>
+            <div id="progress-pills" class="flex gap-1.5 ml-1">
+                <!-- Indikator nomor soal diisi via JS -->
+            </div>
+        </div>
+
+        <div class="flex items-center gap-3">
+            <!-- Penghitung Bintang -->
+            <div class="px-4 py-1 rounded-xl bg-[#FFF7E8] border-2 border-[#FFE69A] flex items-center gap-1.5 shadow-sm">
+                <span class="text-lg">⭐</span>
+                <span id="star-count" class="text-base md:text-lg font-black text-amber-600">0</span>
+            </div>
+
+            <!-- Status Kamera Mini -->
+            <button id="header-cam-btn" onclick="toggleCamera()" class="btn-pastel px-3 py-1.5 bg-[#BFE8D5] text-slate-800 text-xs md:text-sm">
+                <span id="header-cam-icon">📷</span>
+                <span id="header-cam-text">Aktifkan Kamera</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- ==================== LAYAR 1: BERANDA / WELCOME ==================== -->
+    <section id="screen-home" class="flex-1 min-h-0 flex flex-col items-center justify-between p-4 md:p-6 text-center z-10 overflow-hidden">
+        <!-- Dekorasi Awan & Matahari Lembut -->
+        <div class="w-full flex justify-between items-center shrink-0">
+            <div class="bg-white/80 px-4 py-1.5 rounded-xl text-slate-700 font-bold text-xs md:text-sm shadow-sm">
+                🏫 Media Pembelajaran IPA Kelas 7 SLB
+            </div>
+            <button onclick="toggleSound()" id="home-sound-btn" class="btn-pastel px-3 py-1.5 bg-white text-slate-700 text-xs md:text-sm">
+                🔊 Suara: Aktif
+            </button>
+        </div>
+
+        <!-- Judul & Karakter Penyambut -->
+        <div class="flex flex-row items-center justify-center gap-6 max-w-5xl my-auto min-h-0">
+            <!-- Ilustrasi Karakter Utama -->
+            <div class="relative w-36 h-36 md:w-48 md:h-48 bg-white/70 rounded-full flex items-center justify-center shadow-lg border-4 border-white shrink-0">
+                <svg viewBox="0 0 200 220" class="w-32 h-32 md:w-44 md:h-44 char-wave">
+                    <!-- Kaki -->
+                    <rect x="78" y="165" width="16" height="32" rx="8" fill="#4A5568"/>
+                    <rect x="106" y="165" width="16" height="32" rx="8" fill="#4A5568"/>
+                    <!-- Sepatu -->
+                    <rect x="72" y="190" width="24" height="12" rx="6" fill="#F6AD55"/>
+                    <rect x="104" y="190" width="24" height="12" rx="6" fill="#F6AD55"/>
+                    <!-- Tangan Kiri -->
+                    <g class="arm-left">
+                        <rect x="52" y="128" width="22" height="44" rx="11" fill="#FBD38D"/>
+                        <circle cx="63" cy="172" r="9" fill="#FBD38D"/>
+                    </g>
+                    <!-- Tangan Kanan -->
+                    <g class="arm-right">
+                        <rect x="126" y="128" width="22" height="44" rx="11" fill="#FBD38D"/>
+                        <circle cx="137" cy="172" r="9" fill="#FBD38D"/>
+                    </g>
+                    <!-- Badan / Kaos Petualang -->
+                    <rect x="68" y="115" width="64" height="58" rx="22" fill="#63B3ED"/>
+                    <!-- Lambang Petir Energi di Baju -->
+                    <polygon points="103,128 91,145 100,145 96,160 110,142 101,142" fill="#FFE69A"/>
+                    <!-- Kepala -->
+                    <circle cx="100" cy="75" r="44" fill="#FBD38D"/>
+                    <!-- Rambut & Topi Petualang -->
+                    <path d="M56 68 C56 35, 144 35, 144 68 Z" fill="#4A5568"/>
+                    <ellipse cx="100" cy="48" rx="46" ry="16" fill="#68D391"/>
+                    <rect x="68" y="32" width="64" height="20" rx="10" fill="#48BB78"/>
+                    <!-- Mata Besar Ekspresif -->
+                    <circle cx="84" cy="76" r="6.5" fill="#2D3748"/>
+                    <circle cx="86" cy="74" r="2.5" fill="#FFFFFF"/>
+                    <circle cx="116" cy="76" r="6.5" fill="#2D3748"/>
+                    <circle cx="118" cy="74" r="2.5" fill="#FFFFFF"/>
+                    <!-- Pipi Merona -->
+                    <ellipse cx="74" cy="87" rx="7" ry="4" fill="#FEB2B2" opacity="0.8"/>
+                    <ellipse cx="126" cy="87" rx="7" ry="4" fill="#FEB2B2" opacity="0.8"/>
+                    <!-- Senyum Ramah -->
+                    <path d="M88 92 Q100 104 112 92" stroke="#2D3748" stroke-width="4" stroke-linecap="round" fill="none"/>
+                </svg>
+                <div class="absolute -bottom-2 bg-[#FFE69A] px-3 py-0.5 rounded-full font-extrabold text-xs md:text-sm text-slate-800 shadow">
+                    Halo! Aku Kiki 👋
+                </div>
+            </div>
+
+            <!-- Teks Utama -->
+            <div class="text-left max-w-xl">
+                <span class="inline-block px-3 py-1 rounded-full bg-[#DCCFF5] text-slate-800 font-extrabold text-xs mb-2">
+                    ✨ Petualangan Belajar & Bergerak
+                </span>
+                <h1 class="text-2xl md:text-4xl font-black text-slate-800 leading-tight mb-1">
+                    PETUALANGAN ENERGI
+                </h1>
+                <p class="text-base md:text-xl font-bold text-slate-600 mb-3">
+                    Ayo Bergerak, Belajar, dan Menari!
+                </p>
+                <div class="bg-white/80 p-3 rounded-2xl border-2 border-white text-slate-700 text-xs md:text-sm font-semibold mb-4">
+                    Ambil peran sebagai penjelajah energi! Jawab pertanyaan tentang perubahan energi dan ikuti gerakan menari bersama Kiki.
+                </div>
+
+                <div class="flex flex-wrap items-center justify-start gap-3">
+                    <button onclick="startGame()" class="btn-pastel px-6 py-3 bg-[#68D391] hover:bg-[#48BB78] text-slate-900 text-base md:text-lg min-h-[54px]">
+                        <span>🚀</span> MULAI PETUALANGAN
+                    </button>
+                    <button onclick="showScreen('screen-levels')" class="btn-pastel px-5 py-3 bg-[#B9DDF5] text-slate-800 text-sm md:text-base min-h-[54px]">
+                        <span>🗺️</span> PILIH LEVEL
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Informasi Privasi Kamera -->
+        <div class="w-full max-w-4xl bg-white/75 px-4 py-2 rounded-xl text-xs text-slate-600 font-semibold flex items-center justify-center gap-3 shrink-0">
+            <span>🔒 <strong>Aman & Privat:</strong> Kamera hanya mendeteksi gerakan tubuh secara langsung di perangkat ini dan tidak merekam atau menyimpan foto/video.</span>
+            <button onclick="openPrivacyModal()" class="underline text-slate-800 font-bold shrink-0">Info Kamera</button>
+        </div>
+    </section>
+
+    <!-- ==================== LAYAR 2: PILIH LEVEL ==================== -->
+    <section id="screen-levels" class="flex-1 min-h-0 flex flex-col items-center justify-between p-4 md:p-6 hidden z-10 overflow-hidden">
+        <div class="w-full flex items-center justify-between shrink-0">
+            <button onclick="showScreen('screen-home')" class="btn-pastel px-4 py-2 bg-white text-slate-800 text-sm md:text-base min-h-[48px]">
+                <span>🏠</span> Beranda
+            </button>
+            <h2 class="text-xl md:text-2xl font-black text-slate-800">Pilih Dunia Petualangan</h2>
+            <div class="px-4 py-2 rounded-xl bg-[#FFF7E8] border-2 border-[#FFE69A] font-black text-amber-600 text-sm md:text-base">
+                ⭐ <span id="level-select-stars">0</span> Bintang
+            </div>
+        </div>
+
+        <div id="levels-grid" class="grid grid-cols-4 gap-4 w-full max-w-6xl my-auto min-h-0">
+            <!-- Kartu Level di-render oleh JavaScript -->
+        </div>
+
+        <p class="text-slate-600 font-bold text-xs md:text-sm bg-white/70 px-5 py-1.5 rounded-xl shrink-0">
+            💡 Pilih salah satu dunia untuk mulai belajar perubahan energi!
+        </p>
+    </section>
+
+    <!-- ==================== LAYAR 3: AREA PERMAINAN UTAMA (3 KOLOM TANPA SCROLL) ==================== -->
+    <main id="screen-play" class="flex-1 min-h-0 grid grid-cols-12 gap-3 p-3 md:p-4 overflow-hidden hidden z-10">
+
+        <!-- BAGIAN KIRI (5 Kolom): Soal, Gambar Benda, & Pilihan Jawaban Besar -->
+        <div class="col-span-5 bg-white/90 rounded-3xl p-3.5 shadow-md border-4 border-white flex flex-col justify-between min-h-0 overflow-hidden">
+            <div class="flex flex-col min-h-0">
+                <!-- Ilustrasi Benda Energi -->
+                <div id="question-image-box" class="w-full h-24 md:h-28 rounded-2xl bg-[#FFF7E8] border-2 border-[#FFE69A] flex flex-col items-center justify-center mb-2.5 relative overflow-hidden shrink-0">
+                    <div id="question-svg-container" class="w-16 h-16 md:w-20 md:h-20 flex items-center justify-center">
+                        <!-- SVG Benda dimuat di sini -->
+                    </div>
+                    <span id="question-object-label" class="px-2.5 py-0.5 rounded-full bg-white/90 text-slate-700 font-extrabold text-xs shadow-sm">
+                        Kipas Angin
+                    </span>
+                </div>
+
+                <!-- Teks Pertanyaan Singkat & Konkret -->
+                <div class="bg-[#F7FAFC] p-2.5 md:p-3 rounded-2xl border-2 border-slate-100 mb-2.5 shrink-0">
+                    <p id="question-text" class="text-sm md:text-base font-extrabold text-slate-800 leading-snug">
+                        Kipas angin mengubah energi listrik menjadi energi apa?
+                    </p>
+                </div>
+            </div>
+
+            <!-- Pilihan Jawaban (Maksimal 3 Tombol Besar) -->
+            <div id="options-container" class="flex flex-col gap-2 justify-end min-h-0">
+                <!-- Tombol opsi jawaban di-render via JS -->
+            </div>
+        </div>
+
+        <!-- BAGIAN TENGAH (4 Kolom): Karakter Utama, Umpan Balik, & Tarian -->
+        <div class="col-span-4 bg-white/75 rounded-3xl p-3.5 shadow-md border-4 border-white flex flex-col items-center justify-between relative overflow-hidden min-h-0">
+            <!-- Wadah Efek Bintang -->
+            <div id="particles-layer" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
+
+            <!-- Kotak Pesan / Instruksi Karakter -->
+            <div id="feedback-banner" class="w-full p-2.5 rounded-2xl bg-[#FFF7E8] border-2 border-[#FFE69A] text-center shadow-sm transition-all duration-300 shrink-0">
+                <h3 id="feedback-title" class="text-base md:text-lg font-black text-slate-800 leading-tight">
+                    Ayo Jawab! 🌟
+                </h3>
+                <p id="feedback-subtitle" class="text-xs md:text-sm font-bold text-slate-600 mt-0.5 line-clamp-2">
+                    Pilih jawaban yang tepat di sebelah kiri ya!
+                </p>
+            </div>
+
+            <!-- Karakter Utama Kiki (SVG Animasi Dinamis) -->
+            <div class="relative my-auto flex flex-col items-center min-h-0 justify-center">
+                <svg id="kiki-character" viewBox="0 0 200 220" class="w-32 h-32 md:w-40 md:h-40 char-idle shrink-0">
+                    <!-- Kaki -->
+                    <rect x="78" y="165" width="16" height="32" rx="8" fill="#4A5568"/>
+                    <rect x="106" y="165" width="16" height="32" rx="8" fill="#4A5568"/>
+                    <!-- Sepatu -->
+                    <rect x="72" y="190" width="24" height="12" rx="6" fill="#F6AD55"/>
+                    <rect x="104" y="190" width="24" height="12" rx="6" fill="#F6AD55"/>
+
+                    <!-- Tangan Kiri -->
+                    <g class="arm-left">
+                        <rect x="52" y="128" width="22" height="44" rx="11" fill="#FBD38D"/>
+                        <circle cx="63" cy="172" r="9" fill="#FBD38D"/>
+                    </g>
+
+                    <!-- Tangan Kanan -->
+                    <g class="arm-right">
+                        <rect x="126" y="128" width="22" height="44" rx="11" fill="#FBD38D"/>
+                        <circle cx="137" cy="172" r="9" fill="#FBD38D"/>
+                    </g>
+
+                    <!-- Badan -->
+                    <rect x="68" y="115" width="64" height="58" rx="22" fill="#63B3ED"/>
+                    <polygon points="103,128 91,145 100,145 96,160 110,142 101,142" fill="#FFE69A"/>
+
+                    <!-- Grup Kepala (Bisa bergerak saat cemberut/menari) -->
+                    <g id="kiki-head">
+                        <circle cx="100" cy="75" r="44" fill="#FBD38D"/>
+                        <!-- Topi Petualang -->
+                        <path d="M56 68 C56 35, 144 35, 144 68 Z" fill="#4A5568"/>
+                        <ellipse cx="100" cy="48" rx="46" ry="16" fill="#68D391"/>
+                        <rect x="68" y="32" width="64" height="20" rx="10" fill="#48BB78"/>
+
+                        <!-- Alis (Berubah saat cemberut lembut) -->
+                        <path id="eyebrow-left" d="M76 64 Q84 61 91 64" stroke="#4A5568" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+                        <path id="eyebrow-right" d="M109 64 Q116 61 124 64" stroke="#4A5568" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+
+                        <!-- Mata -->
+                        <circle id="eye-left" cx="84" cy="76" r="6.5" fill="#2D3748"/>
+                        <circle cx="86" cy="74" r="2.5" fill="#FFFFFF"/>
+                        <circle id="eye-right" cx="116" cy="76" r="6.5" fill="#2D3748"/>
+                        <circle cx="118" cy="74" r="2.5" fill="#FFFFFF"/>
+
+                        <!-- Pipi -->
+                        <ellipse cx="74" cy="87" rx="7" ry="4" fill="#FEB2B2" opacity="0.8"/>
+                        <ellipse cx="126" cy="87" rx="7" ry="4" fill="#FEB2B2" opacity="0.8"/>
+
+                        <!-- Mulut (Senyum / Cemberut Lucu / Bersorak) -->
+                        <path id="kiki-mouth" d="M88 92 Q100 104 112 92" stroke="#2D3748" stroke-width="4" stroke-linecap="round" fill="none"/>
+                    </g>
+                </svg>
+
+                <!-- Panduan Gerakan Menari (Muncul saat Jawaban Benar) -->
+                <div id="dance-prompt-box" class="hidden mt-1 px-3 py-1 rounded-xl bg-[#BFE8D5] border-2 border-white text-center shadow shrink-0">
+                    <p id="dance-instruction-text" class="font-black text-slate-800 text-xs">
+                        🕺 Ayo ikuti gerakan Kiki: Angkat kedua tangan!
+                    </p>
+                </div>
+            </div>
+
+            <!-- Tombol Aksi Lanjutkan / Coba Lagi -->
+            <div id="center-action-area" class="w-full flex justify-center gap-2 min-h-[48px] shrink-0">
+                <button id="btn-next-question" onclick="nextQuestion()" class="hidden btn-pastel w-full py-2.5 bg-[#68D391] text-slate-900 text-base md:text-lg">
+                    <span>➡️</span> LANJUTKAN
+                </button>
+                <button id="btn-retry-question" onclick="resetQuestionState()" class="hidden btn-pastel w-full py-2.5 bg-[#FFE69A] text-slate-900 text-base md:text-lg">
+                    <span>🔄</span> COBA LAGI
+                </button>
+            </div>
+        </div>
+
+        <!-- BAGIAN KANAN (3 Kolom): Kamera Webcam & Deteksi Gerakan Tubuh -->
+        <div class="col-span-3 bg-white/90 rounded-3xl p-3 shadow-md border-4 border-white flex flex-col justify-between min-h-0 overflow-hidden">
+            <div class="flex flex-col min-h-0">
+                <div class="flex items-center justify-between mb-1.5 shrink-0">
+                    <h3 class="font-black text-slate-800 text-xs md:text-sm flex items-center gap-1">
+                        <span>📹</span> Deteksi Gerak
+                    </h3>
+                    <span id="body-status-badge" class="px-2 py-0.5 rounded-full text-[10px] md:text-xs font-extrabold bg-slate-200 text-slate-600">
+                        Kamera Mati
+                    </span>
+                </div>
+
+                <!-- Kotak Video Kamera + Canvas Skeleton -->
+                <div class="relative w-full aspect-video bg-slate-800 rounded-xl overflow-hidden border-2 border-slate-200 flex items-center justify-center shrink-0">
+                    <video id="webcam-video" class="w-full h-full hidden" playsinline></video>
+                    <canvas id="pose-canvas" class="absolute inset-0 w-full h-full hidden"></canvas>
+
+                    <!-- Tampilan Saat Kamera Belum Aktif -->
+                    <div id="camera-placeholder" class="p-2 text-center text-white flex flex-col items-center gap-1">
+                        <span class="text-xl">📷</span>
+                        <p class="text-[10px] md:text-xs font-bold text-slate-200 leading-tight">
+                            Aktifkan kamera untuk menari bersama Kiki!
+                        </p>
+                        <button onclick="toggleCamera()" class="mt-0.5 px-3 py-1 rounded-lg bg-[#BFE8D5] text-slate-900 font-extrabold text-[10px] md:text-xs">
+                            AKTIFKAN KAMERA
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Indikator Gesture Terdeteksi -->
+                <div id="gesture-feedback-card" class="mt-2 p-2 rounded-xl bg-[#F7FAFC] border-2 border-slate-100 text-center shrink-0">
+                    <div class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Status Gerakan</div>
+                    <div id="detected-gesture-label" class="text-xs md:text-sm font-black text-slate-800 mt-0.5 truncate">
+                        Menunggu gerakan...
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tombol Alternatif Gerakan (Jika Siswa Tidak Pakai Kamera / Sulit Terdeteksi) -->
+            <div class="pt-2 border-t-2 border-slate-100 shrink-0">
+                <p class="text-[10px] md:text-xs font-bold text-slate-500 text-center mb-1.5">
+                    Alternatif Tanpa Kamera:
+                </p>
+                <div class="grid grid-cols-2 gap-1.5">
+                    <button onclick="triggerManualGesture('Angkat Kedua Tangan 🙌')" class="btn-pastel py-2 px-1.5 bg-[#DCCFF5] text-slate-800 text-[10px] md:text-xs">
+                        🙌 Angkat Tangan
+                    </button>
+                    <button onclick="triggerManualGesture('Goyang Kanan Kiri 💃')" class="btn-pastel py-2 px-1.5 bg-[#FFCDB8] text-slate-800 text-[10px] md:text-xs">
+                        💃 Menari Goyang
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- ==================== FOOTER BAR (TOMBOL BANTUAN & NAVIGASI) ==================== -->
+    <footer id="bottom-bar" class="w-full px-4 py-2 bg-white/80 backdrop-blur-md border-t-2 border-white flex items-center justify-between gap-2 z-20 shrink-0 hidden">
+        <div class="flex items-center gap-2">
+            <button onclick="showScreen('screen-home')" class="btn-pastel px-3.5 py-1.5 bg-white text-slate-800 text-xs md:text-sm min-h-[42px]">
+                <span>🏠</span> Beranda
+            </button>
+            <button onclick="showScreen('screen-levels')" class="btn-pastel px-3.5 py-1.5 bg-[#B9DDF5] text-slate-800 text-xs md:text-sm min-h-[42px]">
+                <span>🗺️</span> Level
+            </button>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <button onclick="showHint()" class="btn-pastel px-4 py-1.5 bg-[#FFE69A] text-slate-800 text-xs md:text-sm min-h-[42px]">
+                <span>💡</span> PETUNJUK
+            </button>
+            <button onclick="repeatQuestionAudio()" class="btn-pastel px-3.5 py-1.5 bg-[#DCCFF5] text-slate-800 text-xs md:text-sm min-h-[42px]">
+                <span>🗣️</span> Baca Soal
+            </button>
+            <button onclick="toggleSound()" id="footer-sound-btn" class="btn-pastel px-3.5 py-1.5 bg-white text-slate-800 text-xs md:text-sm min-h-[42px]">
+                <span>🔊</span> Suara
+            </button>
+        </div>
+    </footer>
+
+    <!-- ==================== LAYAR 4: SELESAI LEVEL / SERTIFIKAT AKHIR ==================== -->
+    <section id="screen-complete" class="flex-1 min-h-0 flex flex-col items-center justify-center p-4 text-center hidden z-20 overflow-hidden">
+        <div class="bg-white/95 max-w-2xl w-full rounded-3xl p-5 md:p-6 shadow-xl border-4 border-[#FFE69A] relative">
+            <div class="text-4xl mb-1.5">🏆🌟🎉</div>
+            <h2 id="complete-heading" class="text-2xl md:text-3xl font-black text-slate-800 mb-1">
+                SELAMAT! LEVEL SELESAI!
+            </h2>
+            <p id="complete-subheading" class="text-sm md:text-base font-bold text-slate-600 mb-4">
+                Kamu hebat sekali belajar tentang perubahan energi!
+            </p>
+
+            <!-- Kartu Penghargaan / Sertifikat -->
+            <div class="bg-[#FFF7E8] border-4 border-dashed border-[#F6AD55] rounded-2xl p-4 mb-4">
+                <div class="text-xs font-extrabold text-amber-700 uppercase tracking-widest mb-1">
+                    Sertifikat Penghargaan
+                </div>
+                <div class="text-xl md:text-2xl font-black text-slate-800 mb-2">
+                    PENJELAJAH ENERGI HEBAT
+                </div>
+                <div class="flex justify-center gap-6 text-base font-extrabold text-slate-700">
+                    <div>⭐ Total Bintang: <span id="cert-stars" class="text-amber-600">0</span></div>
+                    <div>✅ Jawaban Benar: <span id="cert-correct" class="text-green-600">0</span></div>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap justify-center gap-3">
+                <button id="btn-next-level-cert" onclick="goToNextLevel()" class="btn-pastel px-6 py-3 bg-[#68D391] text-slate-900 text-base md:text-lg min-h-[54px]">
+                    <span>🚀</span> LEVEL BERIKUTNYA
+                </button>
+                <button onclick="showScreen('screen-levels')" class="btn-pastel px-5 py-3 bg-[#B9DDF5] text-slate-800 text-sm md:text-base min-h-[54px]">
+                    <span>🗺️</span> PILIH DUNIA LAIN
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== MODAL PETUNJUK / PRIVASI (RAMAH SENSORIK) ==================== -->
+    <div id="custom-modal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4 hidden z-50">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 md:p-8 shadow-2xl border-4 border-[#FFE69A] text-center">
+            <div id="modal-icon" class="text-5xl mb-3">💡</div>
+            <h3 id="modal-title" class="text-2xl font-black text-slate-800 mb-2">Petunjuk Belajar</h3>
+            <p id="modal-body" class="text-lg font-bold text-slate-600 leading-relaxed mb-6">
+                Perhatikan benda pada gambar ya!
+            </p>
+            <button onclick="closeModal()" class="btn-pastel w-full py-4 bg-[#BFE8D5] text-slate-900 text-xl">
+                👍 MENGERTI
+            </button>
+        </div>
+    </div>
+
+</div>
+
+<script>
+/**
+ * ============================================================================
+ * DATA MATERI PEMBELAJARAN IPA: PERUBAHAN ENERGI (KELAS 7 SLB)
+ * Disusun dengan kalimat pendek, konkret, dan objek familiar sehari-hari.
+ * ============================================================================
+ */
+const GAME_LEVELS = [
+    {
+        id: 0,
+        title: "Level 1: Taman Energi",
+        shortTitle: "Taman Energi",
+        icon: "🌳",
+        themeClass: "theme-taman",
+        color: "#BFE8D5",
+        description: "Energi Cahaya & Panas Matahari",
+        questions: [
+            {
+                objectName: "Menjemur Pakaian",
+                svgType: "clothesline",
+                question: "Pakaian basah dijemur di bawah matahari menjadi kering dan hangat. Energi apa yang diberikan matahari?",
+                hint: "Matahari terasa hangat di kulit kita. Itu adalah energi panas.",
+                options: [
+                    { text: "Energi Panas", icon: "☀️", isCorrect: true },
+                    { text: "Energi Bunyi", icon: "🔊", isCorrect: false },
+                    { text: "Energi Gerak", icon: "💨", isCorrect: false }
+                ]
+            },
+            {
+                objectName: "Panel Surya",
+                svgType: "solar",
+                question: "Panel surya menangkap cahaya matahari untuk menyalakan lampu. Energi cahaya berubah menjadi energi apa?",
+                hint: "Lampu membutuhkan aliran listrik agar bisa menyala terang.",
+                options: [
+                    { text: "Energi Listrik", icon: "⚡", isCorrect: true },
+                    { text: "Energi Bunyi", icon: "🎵", isCorrect: false }
+                ]
+            },
+            {
+                objectName: "Tanaman di Taman",
+                svgType: "plant",
+                question: "Tanaman hijau membutuhkan sinar matahari untuk tumbuh subur. Energi apa yang diterima daun dari matahari?",
+                hint: "Matahari bersinar terang menerangi taman di siang hari.",
+                options: [
+                    { text: "Energi Cahaya", icon: "🌤️", isCorrect: true },
+                    { text: "Energi Gerak", icon: "🏃", isCorrect: false }
+                ]
+            }
+        ]
+    },
+    {
+        id: 1,
+        title: "Level 2: Rumah Energi",
+        shortTitle: "Rumah Energi",
+        icon: "🏠",
+        themeClass: "theme-rumah",
+        color: "#FFE69A",
+        description: "Perubahan Energi Listrik di Rumah",
+        questions: [
+            {
+                objectName: "Kipas Angin",
+                svgType: "fan",
+                question: "Kipas angin dicolokkan ke listrik lalu baling-balingnya berputar. Energi listrik berubah menjadi energi apa?",
+                hint: "Baling-baling kipas angin berputar dan bergerak menghasilkan angin.",
+                options: [
+                    { text: "Energi Gerak", icon: "🌀", isCorrect: true },
+                    { text: "Energi Panas", icon: "🔥", isCorrect: false },
+                    { text: "Energi Bunyi", icon: "🔔", isCorrect: false }
+                ]
+            },
+            {
+                objectName: "Setrika Listrik",
+                svgType: "iron",
+                question: "Ibu menyetrika baju agar rapi dan licin. Setrika mengubah energi listrik menjadi energi apa?",
+                hint: "Bagian bawah setrika terasa hangat dan panas untuk merapikan baju.",
+                options: [
+                    { text: "Energi Panas", icon: "♨️", isCorrect: true },
+                    { text: "Energi Gerak", icon: "🚗", isCorrect: false },
+                    { text: "Energi Cahaya", icon: "💡", isCorrect: false }
+                ]
+            },
+            {
+                objectName: "Lampu Kamar",
+                svgType: "lamp",
+                question: "Saat malam hari kita menyalakan lampu agar kamar terang. Energi listrik berubah menjadi energi apa?",
+                hint: "Lampu memancarkan sinar terang di ruangan yang gelap.",
+                options: [
+                    { text: "Energi Cahaya", icon: "💡", isCorrect: true },
+                    { text: "Energi Bunyi", icon: "📻", isCorrect: false }
+                ]
+            }
+        ]
+    },
+    {
+        id: 2,
+        title: "Level 3: Laboratorium Energi",
+        shortTitle: "Laboratorium Energi",
+        icon: "🔬",
+        themeClass: "theme-lab",
+        color: "#DCCFF5",
+        description: "Benda Elektronik & Baterai",
+        questions: [
+            {
+                objectName: "Radio Musik",
+                svgType: "radio",
+                question: "Radio dinyalakan sehingga terdengar lagu yang merdu. Energi listrik berubah menjadi energi apa?",
+                hint: "Kita mendengarkan suara musik dari radio menggunakan telinga.",
+                options: [
+                    { text: "Energi Bunyi", icon: "🎶", isCorrect: true },
+                    { text: "Energi Panas", icon: "🔥", isCorrect: false },
+                    { text: "Energi Gerak", icon: "⚙️", isCorrect: false }
+                ]
+            },
+            {
+                objectName: "Blender Jus",
+                svgType: "blender",
+                question: "Pisau di dalam blender berputar menghaluskan buah. Energi listrik berubah menjadi energi apa?",
+                hint: "Pisau blender bergerak berputar dengan cepat.",
+                options: [
+                    { text: "Energi Gerak", icon: "🥤", isCorrect: true },
+                    { text: "Energi Cahaya", icon: "🔦", isCorrect: false }
+                ]
+            },
+            {
+                objectName: "Lampu Senter",
+                svgType: "flashlight",
+                question: "Senter menggunakan baterai untuk menyala terang. Energi kimia baterai berubah menjadi energi apa?",
+                hint: "Senter mengeluarkan sinar terang saat dinyalakan.",
+                options: [
+                    { text: "Energi Cahaya", icon: "🔦", isCorrect: true },
+                    { text: "Energi Bunyi", icon: "🥁", isCorrect: false }
+                ]
+            }
+        ]
+    },
+    {
+        id: 3,
+        title: "Level 4: Taman Bermain Energi",
+        shortTitle: "Taman Bermain",
+        icon: "🎡",
+        themeClass: "theme-bermain",
+        color: "#FFCDB8",
+        description: "Energi Makanan & Aktivitas Tubuh",
+        questions: [
+            {
+                objectName: "Anak Berlari",
+                svgType: "running",
+                question: "Kita makan nasi dan buah agar kuat berlari. Tubuh mengubah energi kimia makanan menjadi energi apa?",
+                hint: "Saat berlari, kaki dan tangan kita bergerak aktif.",
+                options: [
+                    { text: "Energi Gerak", icon: "🏃", isCorrect: true },
+                    { text: "Energi Listrik", icon: "🔌", isCorrect: false },
+                    { text: "Energi Cahaya", icon: "🌟", isCorrect: false }
+                ]
+            },
+            {
+                objectName: "Bermain Sepeda",
+                svgType: "bicycle",
+                question: "Kaki mengayuh pedal sepeda sehingga sepeda melaju. Energi dari tubuh berubah menjadi energi apa?",
+                hint: "Sepeda berpindah tempat dan roda berputar.",
+                options: [
+                    { text: "Energi Gerak", icon: "🚲", isCorrect: true },
+                    { text: "Energi Panas", icon: "☀️", isCorrect: false }
+                ]
+            },
+            {
+                objectName: "Gitar & Drum",
+                svgType: "drum",
+                question: "Ketika tangan memukul drum, terdengar suara 'dum-dum'. Energi gerak tangan berubah menjadi energi apa?",
+                hint: "Pukulan pada drum menghasilkan suara yang terdengar telinga.",
+                options: [
+                    { text: "Energi Bunyi", icon: "🥁", isCorrect: true },
+                    { text: "Energi Cahaya", icon: "💡", isCorrect: false }
+                ]
+            }
+        ]
+    }
+];
+
+/**
+ * ============================================================================
+ * STATE PERMAINAN & KONFIGURASI
+ * ============================================================================
+ */
+let state = {
+    currentLevelIdx: 0,
+    currentQuestionIdx: 0,
+    stars: 0,
+    correctAnswers: 0,
+    soundEnabled: true,
+    isAnswered: false,
+    danceBonusEarned: false,
+    cameraActive: false,
+    completedLevels: [false, false, false, false],
+    currentTargetDance: "raise" // 'raise' | 'wave' | 'spread' | 'dance'
+};
+
+// Audio Synthesizer Lembut (Tone.js)
+let synth = null;
+function initAudio() {
+    if (!synth && typeof Tone !== 'undefined') {
+        synth = new Tone.PolySynth(Tone.Synth, {
+            oscillator: { type: "sine" },
+            envelope: { attack: 0.05, decay: 0.2, sustain: 0.2, release: 0.8 }
+        }).toDestination();
+        synth.volume.value = -8; // Volume lembut agar nyaman untuk siswa autis
+    }
+}
+
+function playGentleSound(type) {
+    if (!state.soundEnabled) return;
+    try {
+        initAudio();
+        if (Tone.context.state !== 'running') Tone.start();
+        const now = Tone.now();
+        if (type === 'correct') {
+            synth.triggerAttackRelease(["C5", "E5", "G5"], "8n", now);
+            synth.triggerAttackRelease(["C6"], "4n", now + 0.2);
+        } else if (type === 'tryagain') {
+            // Nada lembut netral, BUKAN buzzer keras
+            synth.triggerAttackRelease(["E4", "D4"], "8n", now);
+        } else if (type === 'star') {
+            synth.triggerAttackRelease(["G5", "B5", "D6"], "16n", now);
+        } else if (type === 'click') {
+            synth.triggerAttackRelease(["C5"], "32n", now);
+        }
+    } catch (e) {
+        console.warn("Audio belum siap:", e);
+    }
+}
+
+// Text-to-Speech Bahasa Indonesia (Membacakan soal untuk membantu pemahaman)
+function speakText(text) {
+    if (!state.soundEnabled || !('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = 'id-ID';
+    utterance.rate = 0.9; // Sedikit lebih lambat agar jelas
+    utterance.pitch = 1.1;
+    window.speechSynthesis.speak(utterance);
+}
+
+/**
+ * ============================================================================
+ * NAVIGASI LAYAR & RENDER UI
+ * ============================================================================
+ */
+function showScreen(screenId) {
+    playGentleSound('click');
+    const screens = ['screen-home', 'screen-levels', 'screen-play', 'screen-complete'];
+    screens.forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+    });
+    document.getElementById(screenId).classList.remove('hidden');
+
+    const topBar = document.getElementById('top-bar');
+    const bottomBar = document.getElementById('bottom-bar');
+
+    if (screenId === 'screen-play') {
+        topBar.classList.remove('hidden');
+        bottomBar.classList.remove('hidden');
+    } else {
+        topBar.classList.add('hidden');
+        bottomBar.classList.add('hidden');
+    }
+
+    if (screenId === 'screen-levels') {
+        renderLevelsGrid();
+    }
+}
+
+function startGame() {
+    state.currentLevelIdx = 0;
+    state.currentQuestionIdx = 0;
+    loadLevel(0);
+}
+
+function renderLevelsGrid() {
+    document.getElementById('level-select-stars').textContent = state.stars;
+    const grid = document.getElementById('levels-grid');
+    grid.innerHTML = '';
+
+    GAME_LEVELS.forEach((lvl, idx) => {
+        const isDone = state.completedLevels[idx];
+        const card = document.createElement('div');
+        card.className = `rounded-3xl p-4 bg-white/90 border-4 border-white shadow-md flex flex-col items-center justify-between text-center transition-transform hover:scale-105 cursor-pointer`;
+        card.style.backgroundColor = lvl.color;
+        card.onclick = () => loadLevel(idx);
+
+        card.innerHTML = `
+            <div class="w-full flex justify-between items-center mb-1">
+                <span class="px-2.5 py-0.5 rounded-full bg-white/80 text-xs font-black text-slate-700">Dunia ${idx + 1}</span>
+                <span class="text-lg">${isDone ? '✅' : '⭐'}</span>
+            </div>
+            <div class="text-4xl md:text-5xl my-1.5">${lvl.icon}</div>
+            <h3 class="text-base md:text-lg font-black text-slate-800 mb-0.5">${lvl.shortTitle}</h3>
+            <p class="text-xs font-bold text-slate-700 mb-2.5 line-clamp-2">${lvl.description}</p>
+            <button class="btn-pastel w-full py-2 bg-white text-slate-800 text-xs md:text-sm">
+                ${isDone ? 'Main Lagi' : 'Mulai'}
+            </button>
+        `;
+        grid.appendChild(card);
+    });
+}
+
+function loadLevel(levelIdx) {
+    state.currentLevelIdx = levelIdx;
+    state.currentQuestionIdx = 0;
+    const level = GAME_LEVELS[levelIdx];
+
+    // Terapkan tema warna dunia
+    const viewport = document.getElementById('game-viewport');
+    viewport.className = level.themeClass;
+
+    document.getElementById('level-badge').innerHTML = `<span>${level.icon}</span> <span>${level.title}</span>`;
+    showScreen('screen-play');
+    renderQuestion();
+}
+
+function renderQuestion() {
+    const level = GAME_LEVELS[state.currentLevelIdx];
+    const q = level.questions[state.currentQuestionIdx];
+
+    state.isAnswered = false;
+    state.danceBonusEarned = false;
+
+    // Update indikator progres soal
+    const pillsContainer = document.getElementById('progress-pills');
+    pillsContainer.innerHTML = '';
+    level.questions.forEach((_, i) => {
+        const pill = document.createElement('div');
+        pill.className = `w-8 h-3 rounded-full transition-all ${i === state.currentQuestionIdx ? 'bg-amber-400 w-10' : (i < state.currentQuestionIdx ? 'bg-green-400' : 'bg-white')}`;
+        pillsContainer.appendChild(pill);
+    });
+
+    // Tampilkan gambar benda & pertanyaan
+    document.getElementById('question-svg-container').innerHTML = getObjectSVG(q.svgType);
+    document.getElementById('question-object-label').textContent = q.objectName;
+    document.getElementById('question-text').textContent = q.question;
+
+    // Render pilihan jawaban
+    const optionsContainer = document.getElementById('options-container');
+    optionsContainer.innerHTML = '';
+    const optionColors = ['#BFE8D5', '#B9DDF5', '#FFE69A'];
+
+    q.options.forEach((opt, index) => {
+        const btn = document.createElement('button');
+        btn.className = 'btn-pastel w-full px-3.5 py-2.5 text-left justify-start text-slate-800 text-sm md:text-base min-h-[52px]';
+        btn.style.backgroundColor = optionColors[index % optionColors.length];
+        btn.innerHTML = `
+            <span class="w-9 h-9 rounded-xl bg-white/90 flex items-center justify-center text-lg shadow-sm shrink-0">${opt.icon}</span>
+            <span class="font-black">${opt.text}</span>
+        `;
+        btn.onclick = () => handleAnswer(opt, btn);
+        optionsContainer.appendChild(btn);
+    });
+
+    // Reset Karakter ke mode Tersenyum / Idle
+    setCharacterExpression('idle');
+    updateFeedbackBanner("Ayo Jawab! 🌟", "Pilih jawaban yang benar di sebelah kiri ya!", "#FFF7E8", "#FFE69A");
+    document.getElementById('dance-prompt-box').classList.add('hidden');
+    document.getElementById('btn-next-question').classList.add('hidden');
+    document.getElementById('btn-retry-question').classList.add('hidden');
+
+    // Bacakan pertanyaan secara lembut
+    speakText(q.question);
+}
+
+/**
+ * ============================================================================
+ * LOGIKA JAWABAN, ANIMASI MENARI, DAN EKSPRESI CEMBERUT LEMBUT
+ * ============================================================================
+ */
+function handleAnswer(option, btnElement) {
+    if (state.isAnswered && option.isCorrect) return;
+
+    const level = GAME_LEVELS[state.currentLevelIdx];
+    const q = level.questions[state.currentQuestionIdx];
+
+    if (option.isCorrect) {
+        // JAWABAN BENAR
+        state.isAnswered = true;
+        state.stars += 1;
+        state.correctAnswers += 1;
+        updateStarUI();
+        playGentleSound('correct');
+
+        // Karakter tersenyum lebar & menari
+        setCharacterExpression('dance');
+        spawnStarsAnimation();
+
+        // Pilih instruksi gerakan tarian untuk diikuti siswa
+        const dances = [
+            { type: 'raise', label: '🙌 Angkat kedua tanganmu ke atas!' },
+            { type: 'dance', label: '💃 Gerakkan tangan ke kanan dan kiri!' },
+            { type: 'spread', label: '🙆 Rentangkan kedua tangan ke samping!' }
+        ];
+        const chosenDance = dances[state.currentQuestionIdx % dances.length];
+        state.currentTargetDance = chosenDance.type;
+
+        updateFeedbackBanner(
+            "HEBAT! JAWABANMU BENAR! ⭐",
+            "Kiki senang sekali dan menari untukmu!",
+            "#BFE8D5",
+            "#48BB78"
+        );
+
+        document.getElementById('dance-instruction-text').textContent = `Ayo ikuti Kiki: ${chosenDance.label}`;
+        document.getElementById('dance-prompt-box').classList.remove('hidden');
+
+        // Tandai tombol benar
+        btnElement.style.backgroundColor = '#68D391';
+        btnElement.style.borderColor = '#2F855A';
+
+        // Tampilkan tombol LANJUTKAN (siswa tidak dipaksa menari untuk lanjut)
+        document.getElementById('btn-retry-question').classList.add('hidden');
+        document.getElementById('btn-next-question').classList.remove('hidden');
+
+        speakText("Hebat! Jawabanmu benar! Ayo ikuti gerakan Kiki!");
+
+    } else {
+        // JAWABAN SALAH -> EKSPRESI CEMBERUT LUCU & LEMBUT
+        playGentleSound('tryagain');
+        setCharacterExpression('pout');
+
+        updateFeedbackBanner(
+            "TIDAK APA-APA, YUK COBA LAGI! 😊",
+            `Petunjuk: ${q.hint}`,
+            "#FFCDB8",
+            "#F6AD55"
+        );
+
+        // Tandai pilihan yang belum tepat dengan lembut
+        btnElement.style.opacity = '0.65';
+        document.getElementById('btn-retry-question').classList.remove('hidden');
+
+        speakText("Tidak apa-apa, yuk coba lagi! " + q.hint);
+    }
+}
+
+function resetQuestionState() {
+    playGentleSound('click');
+    setCharacterExpression('idle');
+    updateFeedbackBanner("Ayo Coba Lagi! 🌟", "Kamu pasti bisa! Pilih jawaban yang tepat ya.", "#FFF7E8", "#FFE69A");
+    document.getElementById('btn-retry-question').classList.add('hidden');
+
+    const buttons = document.querySelectorAll('#options-container button');
+    buttons.forEach(b => b.style.opacity = '1');
+}
+
+function nextQuestion() {
+    playGentleSound('click');
+    const level = GAME_LEVELS[state.currentLevelIdx];
+
+    if (state.currentQuestionIdx + 1 < level.questions.length) {
+        state.currentQuestionIdx++;
+        renderQuestion();
+    } else {
+        // Level Selesai!
+        state.completedLevels[state.currentLevelIdx] = true;
+        showLevelComplete();
+    }
+}
+
+function showLevelComplete() {
+    playGentleSound('correct');
+    const level = GAME_LEVELS[state.currentLevelIdx];
+    const isAllFinished = state.currentLevelIdx === GAME_LEVELS.length - 1;
+
+    document.getElementById('complete-heading').textContent = isAllFinished
+        ? "LUAR BIASA! SEMUA DUNIA SELESAI! 🏆"
+        : `HEBAT! ${level.shortTitle.toUpperCase()} SELESAI!`;
+
+    document.getElementById('complete-subheading').textContent = isAllFinished
+        ? "Kamu telah menyelesaikan seluruh petualangan energi!"
+        : "Kamu berhasil memahami perubahan energi dengan sangat baik.";
+
+    document.getElementById('cert-stars').textContent = state.stars;
+    document.getElementById('cert-correct').textContent = state.correctAnswers;
+
+    const nextBtn = document.getElementById('btn-next-level-cert');
+    if (isAllFinished) {
+        nextBtn.classList.add('hidden');
+    } else {
+        nextBtn.classList.remove('hidden');
+    }
+
+    showScreen('screen-complete');
+    speakText("Selamat! Kamu penjelajah energi hebat!");
+}
+
+function goToNextLevel() {
+    if (state.currentLevelIdx + 1 < GAME_LEVELS.length) {
+        loadLevel(state.currentLevelIdx + 1);
+    } else {
+        showScreen('screen-levels');
+    }
+}
+
+/**
+ * ============================================================================
+ * PENGATUR EKSPRESI KARAKTER KIKI (TERSENYUM, MENARI, CEMBERUT LEMBUT)
+ * ============================================================================
+ */
+function setCharacterExpression(mode) {
+    const svg = document.getElementById('kiki-character');
+    const mouth = document.getElementById('kiki-mouth');
+    const browL = document.getElementById('eyebrow-left');
+    const browR = document.getElementById('eyebrow-right');
+
+    // Reset kelas animasi
+    svg.classList.remove('char-idle', 'char-dance', 'char-pout', 'char-wave', 'char-raise', 'char-spread');
+
+    if (mode === 'dance') {
+        svg.classList.add('char-dance');
+        // Senyum ceria terbuka
+        mouth.setAttribute('d', 'M85 90 Q100 108 115 90 Z');
+        mouth.setAttribute('fill', '#FFFFFF');
+        browL.setAttribute('d', 'M76 61 Q84 57 91 61');
+        browR.setAttribute('d', 'M109 61 Q116 57 124 61');
+    } else if (mode === 'pout') {
+        // Ekspresi cemberut yang lucu dan lembut (bukan marah)
+        svg.classList.add('char-pout');
+        mouth.setAttribute('d', 'M90 99 Q100 91 110 99');
+        mouth.setAttribute('fill', 'none');
+        // Alis sedikit turun lembut
+        browL.setAttribute('d', 'M76 66 Q84 68 91 65');
+        browR.setAttribute('d', 'M109 65 Q116 68 124 66');
+    } else {
+        // Idle / Tersenyum ramah
+        svg.classList.add('char-idle');
+        mouth.setAttribute('d', 'M88 92 Q100 104 112 92');
+        mouth.setAttribute('fill', 'none');
+        browL.setAttribute('d', 'M76 64 Q84 61 91 64');
+        browR.setAttribute('d', 'M109 64 Q116 61 124 64');
+    }
+}
+
+function updateFeedbackBanner(title, subtitle, bgColor, borderColor) {
+    const banner = document.getElementById('feedback-banner');
+    banner.style.backgroundColor = bgColor;
+    banner.style.borderColor = borderColor;
+    document.getElementById('feedback-title').textContent = title;
+    document.getElementById('feedback-subtitle').textContent = subtitle;
+}
+
+function updateStarUI() {
+    document.getElementById('star-count').textContent = state.stars;
+}
+
+function spawnStarsAnimation() {
+    const container = document.getElementById('particles-layer');
+    const emojis = ['⭐', '🌟', '✨', '🎈'];
+    for (let i = 0; i < 10; i++) {
+        setTimeout(() => {
+            const el = document.createElement('div');
+            el.className = 'star-particle text-3xl';
+            el.textContent = emojis[i % emojis.length];
+            el.style.left = `${15 + Math.random() * 70}%`;
+            el.style.bottom = '20%';
+            container.appendChild(el);
+            setTimeout(() => el.remove(), 2500);
+        }, i * 180);
+    }
+}
+
+/**
+ * ============================================================================
+ * SISTEM KAMERA & DETEKSI GERAKAN TUBUH (MEDIAPIPE POSE LANDMARKER)
+ * Berjalan 100% lokal di browser siswa, ringan, toleransi tinggi (bisa sambil duduk)
+ * ============================================================================
+ */
+let poseDetector = null;
+let webcamStream = null;
+let isDetecting = false;
+let lastWristX = null;
+let waveCounter = 0;
+let gestureCooldown = false;
+
+async function toggleCamera() {
+    if (state.cameraActive) {
+        stopCamera();
+    } else {
+        await startCamera();
+    }
+}
+
+async function startCamera() {
+    const videoEl = document.getElementById('webcam-video');
+    const canvasEl = document.getElementById('pose-canvas');
+    const placeholder = document.getElementById('camera-placeholder');
+    const statusBadge = document.getElementById('body-status-badge');
+    const headerBtnText = document.getElementById('header-cam-text');
+    const headerBtn = document.getElementById('header-cam-btn');
+
+    try {
+        statusBadge.textContent = "Memuat Kamera...";
+        webcamStream = await navigator.mediaDevices.getUserMedia({
+            video: { width: 640, height: 360, facingMode: "user" },
+            audio: false
+        });
+
+        videoEl.srcObject = webcamStream;
+        await videoEl.play();
+
+        videoEl.classList.remove('hidden');
+        canvasEl.classList.remove('hidden');
+        placeholder.classList.add('hidden');
+
+        state.cameraActive = true;
+        statusBadge.textContent = "Kamera Aktif";
+        statusBadge.className = "px-2.5 py-1 rounded-full text-xs font-extrabold bg-green-200 text-green-800";
+        headerBtnText.textContent = "Matikan Kamera";
+        headerBtn.style.backgroundColor = "#FFCDB8";
+
+        initPoseDetection(videoEl, canvasEl);
+    } catch (err) {
+        console.warn("Kamera tidak dapat diakses:", err);
+        statusBadge.textContent = "Kamera Tidak Tersedia";
+        showModal(
+            "📷",
+            "Kamera Belum Aktif",
+            "Kamera tidak terdeteksi atau izin belum diberikan. Tidak apa-apa! Kamu tetap bisa bermain dan menari menggunakan tombol di layar."
+        );
+    }
+}
+
+function stopCamera() {
+    isDetecting = false;
+    state.cameraActive = false;
+    if (webcamStream) {
+        webcamStream.getTracks().forEach(track => track.stop());
+        webcamStream = null;
+    }
+    document.getElementById('webcam-video').classList.add('hidden');
+    document.getElementById('pose-canvas').classList.add('hidden');
+    document.getElementById('camera-placeholder').classList.remove('hidden');
+
+    const statusBadge = document.getElementById('body-status-badge');
+    statusBadge.textContent = "Kamera Mati";
+    statusBadge.className = "px-2.5 py-1 rounded-full text-xs font-extrabold bg-slate-200 text-slate-600";
+
+    const headerBtn = document.getElementById('header-cam-btn');
+    document.getElementById('header-cam-text').textContent = "Aktifkan Kamera";
+    headerBtn.style.backgroundColor = "#BFE8D5";
+}
+
+function initPoseDetection(videoEl, canvasEl) {
+    const ctx = canvasEl.getContext('2d');
+
+    if (!poseDetector && typeof Pose !== 'undefined') {
+        poseDetector = new Pose({
+            locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/pose/${file}`
+        });
+
+        poseDetector.setOptions({
+            modelComplexity: 0, // Ringan & cepat untuk laptop/tablet sekolah
+            smoothLandmarks: true,
+            minDetectionConfidence: 0.5,
+            minTrackingConfidence: 0.5
+        });
+
+        poseDetector.onResults((results) => {
+            if (!state.cameraActive) return;
+            canvasEl.width = videoEl.videoWidth || 640;
+            canvasEl.height = videoEl.videoHeight || 360;
+            ctx.clearRect(0, 0, canvasEl.width, canvasEl.height);
+
+            const statusBadge = document.getElementById('body-status-badge');
+
+            if (results.poseLandmarks) {
+                statusBadge.textContent = "Tubuh Terdeteksi ✓";
+                statusBadge.className = "px-2.5 py-1 rounded-full text-xs font-extrabold bg-green-200 text-green-800";
+
+                // Gambar titik sendi bahu, siku, dan tangan secara lembut
+                drawSimpleSkeleton(ctx, results.poseLandmarks, canvasEl.width, canvasEl.height);
+
+                // Analisis Gesture Tubuh
+                analyzeBodyGestures(results.poseLandmarks);
+            } else {
+                statusBadge.textContent = "Posisikan Tubuh";
+                statusBadge.className = "px-2.5 py-1 rounded-full text-xs font-extrabold bg-amber-200 text-amber-800";
+            }
+        });
+    }
+
+    isDetecting = true;
+    async function processFrame() {
+        if (!isDetecting || !state.cameraActive) return;
+        if (videoEl.readyState >= 2 && poseDetector) {
+            await poseDetector.send({ image: videoEl });
+        }
+        requestAnimationFrame(processFrame);
+    }
+    processFrame();
+}
+
+function drawSimpleSkeleton(ctx, landmarks, w, h) {
+    // Indeks MediaPipe Pose: 11=Bahu Kiri, 12=Bahu Kanan, 13=Siku Kiri, 14=Siku Kanan, 15=Tangan Kiri, 16=Tangan Kanan
+    const connections = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16]];
+    ctx.strokeStyle = "#BFE8D5";
+    ctx.lineWidth = 5;
+
+    connections.forEach(([i, j]) => {
+        const p1 = landmarks[i];
+        const p2 = landmarks[j];
+        if (p1 && p2 && p1.visibility > 0.4 && p2.visibility > 0.4) {
+            ctx.beginPath();
+            ctx.moveTo(p1.x * w, p1.y * h);
+            ctx.lineTo(p2.x * w, p2.y * h);
+            ctx.stroke();
+        }
+    });
+
+    [11, 12, 13, 14, 15, 16].forEach(idx => {
+        const pt = landmarks[idx];
+        if (pt && pt.visibility > 0.4) {
+            ctx.fillStyle = "#FFE69A";
+            ctx.beginPath();
+            ctx.arc(pt.x * w, pt.y * h, 7, 0, 2 * Math.PI);
+            ctx.fill();
+        }
+    });
+}
+
+function analyzeBodyGestures(lm) {
+    const leftShoulder = lm[11];
+    const rightShoulder = lm[12];
+    const leftWrist = lm[15];
+    const rightWrist = lm[16];
+
+    if (!leftShoulder || !rightShoulder || !leftWrist || !rightWrist) return;
+
+    const shoulderAvgY = (leftShoulder.y + rightShoulder.y) / 2;
+    const shoulderWidth = Math.abs(leftShoulder.x - rightShoulder.x);
+
+    // 1. GESTURE: MENGANGKAT KEDUA TANGAN (Kedua pergelangan tangan lebih tinggi dari bahu)
+    if (leftWrist.y < leftShoulder.y - 0.05 && rightWrist.y < rightShoulder.y - 0.05) {
+        onGestureRecognized("Mengangkat Kedua Tangan 🙌");
+        return;
+    }
+
+    // 2. GESTURE: MERENTANGKAN KEDUA TANGAN (Tangan sejajar bahu & terbuka lebar ke samping)
+    const wristsSpread = Math.abs(leftWrist.x - rightWrist.x) > shoulderWidth * 2.1;
+    const wristsAtShoulderHeight = Math.abs(leftWrist.y - shoulderAvgY) < 0.15 && Math.abs(rightWrist.y - shoulderAvgY) < 0.15;
+    if (wristsSpread && wristsAtShoulderHeight) {
+        onGestureRecognized("Merentangkan Kedua Tangan 🙆");
+        return;
+    }
+
+    // 3. GESTURE: MELAMBAIKAN / MENGGERAKKAN TANGAN KE KANAN & KIRI
+    const activeWrist = leftWrist.y < leftShoulder.y + 0.1 ? leftWrist : (rightWrist.y < rightShoulder.y + 0.1 ? rightWrist : null);
+    if (activeWrist) {
+        if (lastWristX !== null && Math.abs(activeWrist.x - lastWristX) > 0.06) {
+            waveCounter++;
+            if (waveCounter >= 3) {
+                waveCounter = 0;
+                onGestureRecognized("Melambai & Menari Kanan-Kiri 👋");
+            }
+        }
+        lastWristX = activeWrist.x;
+    }
+}
+
+function onGestureRecognized(gestureName) {
+    if (gestureCooldown) return;
+    gestureCooldown = true;
+    setTimeout(() => { gestureCooldown = false; }, 1800);
+
+    document.getElementById('detected-gesture-label').textContent = `GERAKAN BERHASIL! (${gestureName})`;
+    document.getElementById('gesture-feedback-card').style.backgroundColor = "#BFE8D5";
+
+    // Jika siswa sudah menjawab benar dan mengikuti tarian, beri bintang bonus!
+    if (state.isAnswered && !state.danceBonusEarned) {
+        state.danceBonusEarned = true;
+        state.stars += 1;
+        updateStarUI();
+        playGentleSound('star');
+        spawnStarsAnimation();
+        updateFeedbackBanner(
+            "GERAKAN BERHASIL! +1 BINTANG BONUS! 🌟",
+            `Hebat! Kamu menari dengan gerakan: ${gestureName}`,
+            "#FFE69A",
+            "#F6AD55"
+        );
+    } else if (!state.isAnswered) {
+        // Sapaan balik dari Kiki jika siswa melambaikan tangan saat soal berlangsung
+        playGentleSound('star');
+        const svg = document.getElementById('kiki-character');
+        svg.classList.add('char-wave');
+        setTimeout(() => svg.classList.remove('char-wave'), 1600);
+    }
+}
+
+function triggerManualGesture(gestureLabel) {
+    onGestureRecognized(gestureLabel);
+}
+
+/**
+ * ============================================================================
+ * KONTROL BANTUAN, SUARA, MODAL, & ILUSTRASI BENDA SVG
+ * ============================================================================
+ */
+function toggleSound() {
+    state.soundEnabled = !state.soundEnabled;
+    const homeBtn = document.getElementById('home-sound-btn');
+    const footerBtn = document.getElementById('footer-sound-btn');
+
+    if (state.soundEnabled) {
+        homeBtn.innerHTML = "🔊 Suara: Aktif";
+        footerBtn.innerHTML = "<span>🔊</span> Suara";
+        playGentleSound('click');
+    } else {
+        window.speechSynthesis.cancel();
+        homeBtn.innerHTML = "🔇 Suara: Mati";
+        footerBtn.innerHTML = "<span>🔇</span> Mati";
+    }
+}
+
+function showHint() {
+    playGentleSound('click');
+    const level = GAME_LEVELS[state.currentLevelIdx];
+    const q = level.questions[state.currentQuestionIdx];
+    showModal("💡", `Petunjuk: ${q.objectName}`, q.hint);
+    speakText(q.hint);
+}
+
+function repeatQuestionAudio() {
+    playGentleSound('click');
+    const level = GAME_LEVELS[state.currentLevelIdx];
+    const q = level.questions[state.currentQuestionIdx];
+    speakText(q.question);
+}
+
+function openPrivacyModal() {
+    showModal(
+        "🔒",
+        "Keamanan & Privasi Kamera",
+        "Kamera hanya digunakan untuk mendeteksi gerakan tangan dan tubuh siswa secara langsung di browser. Tidak ada foto atau video yang disimpan maupun dikirim ke internet. Game tetap bisa dimainkan tanpa kamera."
+    );
+}
+
+function showModal(icon, title, body) {
+    document.getElementById('modal-icon').textContent = icon;
+    document.getElementById('modal-title').textContent = title;
+    document.getElementById('modal-body').textContent = body;
+    document.getElementById('custom-modal').classList.remove('hidden');
+}
+
+function closeModal() {
+    playGentleSound('click');
+    document.getElementById('custom-modal').classList.add('hidden');
+}
+
+// Generator Ilustrasi SVG Ramah Anak untuk Setiap Objek Energi
+function getObjectSVG(type) {
+    const svgs = {
+        clothesline: `<svg viewBox="0 0 120 120" class="w-24 h-24">
+            <circle cx="92" cy="28" r="16" fill="#F6AD55"/>
+            <line x1="10" y1="50" x2="110" y2="50" stroke="#718096" stroke-width="3"/>
+            <path d="M30 50 L45 50 L50 62 L44 65 L42 58 L42 82 L26 82 L26 58 L24 65 L18 62 Z" fill="#63B3ED"/>
+            <path d="M68 50 L83 50 L88 62 L82 65 L80 58 L80 82 L64 82 L64 58 L62 65 L56 62 Z" fill="#F687B3"/>
+        </svg>`,
+        solar: `<svg viewBox="0 0 120 120" class="w-24 h-24">
+            <circle cx="28" cy="26" r="14" fill="#F6AD55"/>
+            <polygon points="35,55 95,55 105,95 25,95" fill="#3182CE" stroke="#2B6CB0" stroke-width="3"/>
+            <line x1="65" y1="55" x2="65" y2="95" stroke="#90CDF4" stroke-width="2"/>
+            <line x1="30" y1="75" x2="100" y2="75" stroke="#90CDF4" stroke-width="2"/>
+        </svg>`,
+        plant: `<svg viewBox="0 0 120 120" class="w-24 h-24">
+            <circle cx="90" cy="25" r="14" fill="#F6AD55"/>
+            <polygon points="42,75 78,75 72,102 48,102" fill="#DD6B20"/>
+            <line x1="60" y1="75" x2="60" y2="42" stroke="#38A169" stroke-width="5" stroke-linecap="round"/>
+            <ellipse cx="46" cy="52" rx="14" ry="8" transform="rotate(-25 46 52)" fill="#48BB78"/>
+            <ellipse cx="74" cy="48" rx="14" ry="8" transform="rotate(25 74 48)" fill="#48BB78"/>
+        </svg>`,
+        fan: `<svg viewBox="0 0 120 120" class="w-24 h-24">
+            <rect x="42" y="95" width="36" height="10" rx="5" fill="#4A5568"/>
+            <rect x="56" y="70" width="8" height="25" fill="#718096"/>
+            <circle cx="60" cy="48" r="30" fill="#EBF8FF" stroke="#63B3ED" stroke-width="4"/>
+            <ellipse cx="60" cy="34" rx="6" ry="12" fill="#4299E1"/>
+            <ellipse cx="48" cy="55" rx="12" ry="6" transform="rotate(-30 48 55)" fill="#4299E1"/>
+            <ellipse cx="72" cy="55" rx="12" ry="6" transform="rotate(30 72 55)" fill="#4299E1"/>
+            <circle cx="60" cy="48" r="6" fill="#2B6CB0"/>
+        </svg>`,
+        iron: `<svg viewBox="0 0 120 120" class="w-24 h-24">
+            <path d="M25 82 L95 82 L85 52 L42 52 Z" fill="#F687B3"/>
+            <path d="M45 52 L45 38 L82 38 L85 52" fill="none" stroke="#4A5568" stroke-width="6" stroke-linecap="round"/>
+            <rect x="22" y="82" width="76" height="7" rx="3" fill="#CBD5E0"/>
+        </svg>`,
+        lamp: `<svg viewBox="0 0 120 120" class="w-24 h-24">
+            <circle cx="60" cy="48" r="24" fill="#FAF089"/>
+            <rect x="48" y="70" width="24" height="18" rx="4" fill="#718096"/>
+            <line x1="60" y1="12" x2="60" y2="20" stroke="#F6AD55" stroke-width="4" stroke-linecap="round"/>
+            <line x1="25" y1="48" x2="32" y2="48" stroke="#F6AD55" stroke-width="4" stroke-linecap="round"/>
+            <line x1="88" y1="48" x2="95" y2="48" stroke="#F6AD55" stroke-width="4" stroke-linecap="round"/>
+        </svg>`,
+        radio: `<svg viewBox="0 0 120 120" class="w-24 h-24">
+            <line x1="32" y1="42" x2="85" y2="20" stroke="#4A5568" stroke-width="4" stroke-linecap="round"/>
+            <rect x="22" y="42" width="76" height="50" rx="12" fill="#9F7AEA"/>
+            <circle cx="44" cy="68" r="14" fill="#2D3748"/>
+            <rect x="66" y="55" width="22" height="12" rx="3" fill="#E9D8FD"/>
+            <circle cx="72" cy="78" r="5" fill="#FFE69A"/>
+            <circle cx="84" cy="78" r="5" fill="#FFE69A"/>
+        </svg>`,
+        blender: `<svg viewBox="0 0 120 120" class="w-24 h-24">
+            <rect x="40" y="76" width="40" height="26" rx="8" fill="#48BB78"/>
+            <polygon points="38,26 82,26 76,76 44,76" fill="#E6FFFA" stroke="#81E6D9" stroke-width="3"/>
+            <polygon points="41,45 79,45 76,76 44,76" fill="#F6AD55" opacity="0.8"/>
+            <rect x="35" y="20" width="50" height="7" rx="3" fill="#2F855A"/>
+        </svg>`,
+        flashlight: `<svg viewBox="0 0 120 120" class="w-24 h-24">
+            <polygon points="75,45 112,28 112,92 75,75" fill="#FAF089" opacity="0.85"/>
+            <rect x="20" y="48" width="45" height="24" rx="6" fill="#4299E1"/>
+            <polygon points="65,44 78,38 78,82 65,76" fill="#2B6CB0"/>
+            <rect x="36" y="44" width="12" height="5" rx="2" fill="#FFE69A"/>
+        </svg>`,
+        running: `<svg viewBox="0 0 120 120" class="w-24 h-24">
+            <circle cx="65" cy="28" r="12" fill="#FBD38D"/>
+            <path d="M58 44 L48 70 L32 82 M58 44 L74 66 L88 86" stroke="#4299E1" stroke-width="9" stroke-linecap="round" fill="none"/>
+            <path d="M58 48 L40 56 M58 48 L78 44" stroke="#FBD38D" stroke-width="7" stroke-linecap="round"/>
+        </svg>`,
+        bicycle: `<svg viewBox="0 0 120 120" class="w-24 h-24">
+            <circle cx="34" cy="78" r="18" fill="none" stroke="#4A5568" stroke-width="5"/>
+            <circle cx="86" cy="78" r="18" fill="none" stroke="#4A5568" stroke-width="5"/>
+            <polyline points="34,78 55,52 86,78 60,78 55,52" fill="none" stroke="#F56565" stroke-width="5" stroke-linejoin="round"/>
+            <line x1="78" y1="45" x2="86" y2="78" stroke="#4A5568" stroke-width="4"/>
+        </svg>`,
+        drum: `<svg viewBox="0 0 120 120" class="w-24 h-24">
+            <rect x="28" y="45" width="64" height="45" rx="8" fill="#ED8936"/>
+            <ellipse cx="60" cy="45" rx="32" ry="10" fill="#FFF7E8" stroke="#CBD5E0" stroke-width="3"/>
+            <line x1="35" y1="25" x2="55" y2="44" stroke="#718096" stroke-width="4" stroke-linecap="round"/>
+            <line x1="85" y1="25" x2="65" y2="44" stroke="#718096" stroke-width="4" stroke-linecap="round"/>
+        </svg>`
+    };
+    return svgs[type] || svgs.lamp;
+}
+
+// Inisialisasi saat halaman dimuat
+window.onload = function() {
+    updateStarUI();
+};
+</script>
+</body>
+</html>
